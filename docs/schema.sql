@@ -1,0 +1,8 @@
+-- Reference copy of the tables created in util/DatabaseConnection.java
+-- members(member_id PK, full_name, phone, address, date_joined, status)
+-- loans(loan_id PK, member_id FK, principal, interest_rate, duration_months,
+--       total_payable, application_date, approval_date, status)
+-- transactions(txn_id PK, member_id FK, loan_id FK nullable, type, amount, txn_date, note)
+-- Savings total and outstanding balance are CALCULATED, not stored:
+--   savings     = SUM(amount) of CONTRIBUTION rows for the member
+--   outstanding = loans.total_payable - SUM(amount) of REPAYMENT rows for the loan
