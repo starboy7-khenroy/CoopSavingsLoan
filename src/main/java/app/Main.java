@@ -1,42 +1,46 @@
 package app;
 
-import model.*;
+import dao.ContributionDao;
+import dao.MemberDao;
+import service.ContributionService;
+import service.MemberService;
+import ui.ConsoleMenu;
+import ui.ContributionView;
 import util.DatabaseConnection;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Scanner;
 
 /**
- * Smoke test: if this runs, your setup works.
- * Replace later with the real Swing main window.
+ * Starts the database and launches the console menu for member and savings operations.
  */
 public class Main {
-    public static void main(String[] args) throws Exception {
-        System.out.println("Java version: " + System.getProperty("java.version"));
+    public static void main(String[] args) {
+        try {
+            DatabaseConnection.initializeDatabase();
 
-        DatabaseConnection.initializeDatabase();
-        System.out.println("Database ready: cooperative.db created with 3 tables.");
+            MemberDao memberDao = new MemberDao();
+            MemberService memberService = new MemberService(memberDao);
 
-        Member m = new Member("Ada Obi", "08012345678", "Omu-Aran");
-        double savings = 50000;
-        System.out.println(m + " | active: " + m.isActive());
+            // Keep this connection open while the console menu runs if ContributionDao stores it.
+            try (Connection conn = DatabaseConnection.getConnection();
+                 Scanner scanner = new Scanner(System.in)) {
 
-        double requested = 100000;
-        if (Loan.isWithinLimit(requested, savings)) {
-            Loan loan = new Loan(1, requested, 6, new FlatRateInterest());
-            loan.approve();
-            loan.activate();
-            System.out.printf("Loan %s, total payable: %,.2f%n", loan.getStatus(), loan.getTotalPayable());
+                ContributionDao contributionDao = new ContributionDao(conn);
+                ContributionService contributionService = new ContributionService(memberDao, contributionDao);
+                ContributionView contributionView = new ContributionView();
 
-            // POLYMORPHISM: one list, three different kinds of Transaction
-            List<Transaction> history = new ArrayList<>();
-            history.add(new Contribution(1, 50000));
-            history.add(new LoanDisbursement(0, 1, 1, requested, java.time.LocalDate.now(), ""));
-            history.add(new Repayment(0, 1, 1, 30000, java.time.LocalDate.now(), ""));
-            for (Transaction t : history) {
-                System.out.println(t.getSummary());
+                ConsoleMenu menu = new ConsoleMenu(
+                        memberService,
+                        contributionService,
+                        contributionView,
+                        scanner
+                );
+                menu.start();
             }
-            System.out.printf("Outstanding: %,.2f%n", loan.getTotalPayable() - 30000);
+        } catch (SQLException e) {
+            System.out.println("Startup database error: " + e.getMessage());
         }
     }
 }
