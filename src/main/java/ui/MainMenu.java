@@ -42,16 +42,15 @@ public class MainMenu {
         System.out.println("Goodbye.");
     }
 
-    // ---- KOLADE: replace the message with:  new MemberMenu().run();
+    // ---- KOLADE: connected
     private void openMembers() {
-        System.out.println("(Members module not connected yet. Kolade)");
+        new MemberMenu().run();
     }
 
-    // ---- KOLADE: replace the message with:  new SavingsMenu().run();
+    // ---- KOLADE: connected
     private void openSavings() {
-        System.out.println("(Savings module not connected yet. Kolade)");
+        new SavingsMenu().run();
     }
-
     // ---- LEADER: connected
     private void openLoans() {
         new LoanMenu().run();
