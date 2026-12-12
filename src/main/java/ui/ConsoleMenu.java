@@ -93,19 +93,58 @@ public class ConsoleMenu {
             return;
         }
 
-        System.out.print("Updated full name: ");
-        String fullName = scanner.nextLine().trim();
-        System.out.print("Updated phone number: ");
-        String phone = scanner.nextLine().trim();
-        System.out.print("Updated address: ");
-        String address = scanner.nextLine().trim();
-        MemberStatus status = readMemberStatus(existing.getStatus());
+        String fullName = existing.getFullName();
+        String phone = existing.getPhone();
+        String address = existing.getAddress();
+        MemberStatus status = existing.getStatus();
+
+        String choice = readEditableFieldChoice(existing);
+        if ("0".equals(choice)) {
+            System.out.println("Edit cancelled.");
+            return;
+        }
+
+        switch (choice) {
+            case "1" -> fullName = promptNonBlank("New full name: ");
+            case "2" -> phone = promptNonBlank("New phone number: ");
+            case "3" -> address = promptNonBlank("New address: ");
+            case "4" -> status = readMemberStatus(status);
+            default -> throw new IllegalStateException("Unexpected field choice: " + choice);
+        }
 
         boolean updated = memberService.updateMemberDetails(memberId, fullName, phone, address, status);
-        if (updated) {
-            System.out.println("Member record updated.");
-        } else {
-            System.out.println("Could not update member record.");
+        System.out.println(updated ? "Member record updated." : "Could not update member record.");
+    }
+
+    /** Loops until the user picks a valid field option (0-4). */
+    private String readEditableFieldChoice(Member member) {
+        while (true) {
+            System.out.println("\nCurrent Member Details:");
+            System.out.println("1. Full Name : " + member.getFullName());
+            System.out.println("2. Phone     : " + member.getPhone());
+            System.out.println("3. Address   : " + member.getAddress());
+            System.out.println("4. Status    : " + member.getStatus());
+            System.out.println("0. Cancel");
+            System.out.print("Which field do you want to edit? ");
+
+            String choice = scanner.nextLine().trim();
+            if (choice.equals("0") || choice.equals("1") || choice.equals("2")
+                    || choice.equals("3") || choice.equals("4")) {
+                return choice;
+            }
+            System.out.println("Invalid option. Enter a digit from 0 to 4.");
+        }
+    }
+
+    /** Prompts until a non-blank string is entered so text edits do not waste a round-trip. */
+    private String promptNonBlank(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String value = scanner.nextLine().trim();
+            if (!value.isEmpty()) {
+                return value;
+            }
+            System.out.println("Value cannot be blank. Try again.");
         }
     }
 
