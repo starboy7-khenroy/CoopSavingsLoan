@@ -7,7 +7,9 @@ import service.ContributionService;
 import service.MemberService;
 
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
@@ -47,6 +49,7 @@ public class ConsoleMenu {
                     case "2" -> handleEditMember();
                     case "3" -> handleRecordContribution();
                     case "4" -> handleViewSavingsHistory();
+                    case "5" -> handleViewAllMembersAndSavings();
                     case "0" -> {
                         running = false;
                         System.out.println("Exiting menu.");
@@ -68,6 +71,7 @@ public class ConsoleMenu {
         System.out.println("2. Edit Member");
         System.out.println("3. Record Contribution");
         System.out.println("4. View Savings History & Total");
+        System.out.println("5. View All Members & Total Savings");
         System.out.println("0. Exit");
         System.out.print("Choose an option: ");
     }
@@ -170,6 +174,21 @@ public class ConsoleMenu {
         List<Contribution> history = contributionService.getMemberContributions(memberId);
         double total = contributionService.getTotalSavings(memberId);
         contributionView.printSavingsStatement(member, history, total);
+    }
+
+    private void handleViewAllMembersAndSavings() throws SQLException {
+        List<Member> members = memberService.getAllMembers();
+        Map<Integer, Double> totalsByMemberId = collectSavingsTotals(members);
+        contributionView.printAllMembersSummary(members, totalsByMemberId);
+    }
+
+    /** Maps each member ID to their total savings balance. */
+    private Map<Integer, Double> collectSavingsTotals(List<Member> members) throws SQLException {
+        Map<Integer, Double> totals = new HashMap<>();
+        for (Member member : members) {
+            totals.put(member.getId(), contributionService.getTotalSavings(member.getId()));
+        }
+        return totals;
     }
 
     /** Reads a MemberStatus choice, keeping the current status if the user presses Enter. */
