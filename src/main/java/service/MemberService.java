@@ -68,9 +68,23 @@ public class MemberService {
         return memberDao.update(existing);
     }
 
-    public boolean deleteMember(int id) throws SQLException {
+    /**
+     * Marks a member as INACTIVE instead of deleting their row, preserving
+     * referential integrity and historical savings/loan records.
+     */
+    public boolean deactivateMember(int id) throws SQLException {
         requireValidId(id);
-        return memberDao.deleteById(id);
+
+        Member existing = memberDao.findById(id);
+        if (existing == null) {
+            return false;
+        }
+        if (existing.getStatus() == MemberStatus.INACTIVE) {
+            throw new IllegalStateException("Member " + id + " is already inactive.");
+        }
+
+        existing.setStatus(MemberStatus.INACTIVE);
+        return memberDao.update(existing);
     }
 
     private void requireValidId(int id) {

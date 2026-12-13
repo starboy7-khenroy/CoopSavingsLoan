@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * Console menu for member registration, viewing, and single-field editing. OWNER: Kolade.
+ * Console menu for member registration, viewing, editing, and deactivation. OWNER: Kolade.
  */
 public class MemberMenu {
 
@@ -23,6 +23,7 @@ public class MemberMenu {
         this.memberService = memberService;
     }
 
+    /** Main loop displaying member options until the user selects Back (0). */
     public void run() {
         boolean back = false;
         while (!back) {
@@ -32,6 +33,7 @@ public class MemberMenu {
                 case "1" -> safely(this::handleAddMember);
                 case "2" -> safely(this::handleSeeMembers);
                 case "3" -> safely(this::handleEditMember);
+                case "4" -> safely(this::handleDeactivateMember);
                 case "0" -> back = true;
                 default -> System.out.println("Invalid option.");
             }
@@ -43,6 +45,7 @@ public class MemberMenu {
         void run() throws SQLException;
     }
 
+    /** Catches validation, business rule, and SQL exceptions and prints clean feedback. */
     private void safely(Action action) {
         try {
             action.run();
@@ -58,9 +61,11 @@ public class MemberMenu {
         System.out.println("1. Add a member");
         System.out.println("2. See members");
         System.out.println("3. Edit a member");
+        System.out.println("4. Deactivate a member");
         System.out.println("0. Back");
     }
 
+    /** Prompts for required member details and saves a new ACTIVE member. */
     private void handleAddMember() throws SQLException {
         String fullName = promptNonBlank("Full name: ");
         String phone = promptNonBlank("Phone number: ");
@@ -70,6 +75,7 @@ public class MemberMenu {
         System.out.println("Member added with ID: " + created.getId());
     }
 
+    /** Displays all registered members in a formatted table. */
     private void handleSeeMembers() throws SQLException {
         List<Member> members = memberService.getAllMembers();
         if (members.isEmpty()) {
@@ -87,6 +93,7 @@ public class MemberMenu {
         }
     }
 
+    /** Loads an existing member by ID and updates only the selected field. */
     private void handleEditMember() throws SQLException {
         int memberId = ConsoleInput.readInt("Member ID to edit: ");
 
@@ -119,6 +126,30 @@ public class MemberMenu {
         System.out.println(updated ? "Member updated." : "Could not update member.");
     }
 
+    /** Confirms and sets a member's status to INACTIVE instead of deleting their record. */
+    private void handleDeactivateMember() throws SQLException {
+        int memberId = ConsoleInput.readInt("Member ID to deactivate: ");
+
+        Member existing = memberService.getMemberById(memberId);
+        if (existing == null) {
+            System.out.println("No member found with ID: " + memberId);
+            return;
+        }
+
+        String confirm = ConsoleInput.readLine(
+                "Deactivate " + existing.getFullName() + " (ID: " + memberId + ")? (y/n): ");
+        if (!confirm.equalsIgnoreCase("y")) {
+            System.out.println("Deactivation cancelled.");
+            return;
+        }
+
+        boolean deactivated = memberService.deactivateMember(memberId);
+        System.out.println(deactivated
+                ? "Member deactivated (status set to INACTIVE; savings and loan records preserved)."
+                : "Could not deactivate member.");
+    }
+
+    /** Re-prompts until the user picks a valid field number (0-4). */
     private String readEditableFieldChoice(Member member) {
         while (true) {
             System.out.println("\nCurrent Member Details:");
@@ -136,6 +167,7 @@ public class MemberMenu {
         }
     }
 
+    /** Reads a valid MemberStatus by menu number or enum name, keeping current on blank input. */
     private MemberStatus readMemberStatus(MemberStatus currentStatus) {
         MemberStatus[] values = MemberStatus.values();
         while (true) {
@@ -163,6 +195,7 @@ public class MemberMenu {
         }
     }
 
+    /** Loops until the user enters a non-empty string. */
     private String promptNonBlank(String prompt) {
         while (true) {
             String value = ConsoleInput.readLine(prompt);
