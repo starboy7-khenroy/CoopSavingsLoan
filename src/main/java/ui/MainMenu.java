@@ -56,14 +56,14 @@ public class MainMenu {
         new LoanMenu().run();
     }
 
-    // ---- DARASIMI: replace the message with:  new RepaymentMenu().run();
+
     private void openRepayments() {
-        System.out.println("(Repayments module not connected yet. Darasimi)");
+        new RepaymentMenu().run();
     }
 
-    // ---- DARASIMI: replace the message with:  new ReportMenu().run();
+
     private void openReports() {
-        System.out.println("(Reports module not connected yet. Darasimi)");
+        new ReportMenu().run();
     }
 
     private void loadSampleData() {
